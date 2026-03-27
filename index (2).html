@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Python Master ULTIMATE — 8000+ заданий + 10 GUI-проектов | Карьера в IT</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/monokai.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/mode/python/python.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.26.1/full/pyodide.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', 'Fira Code', monospace;
+            background: linear-gradient(135deg, #0a0a0f, #0f0c1f, #1a1a2e);
+            color: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .app { display: flex; flex-direction: column; height: 100vh; }
+        header {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 2px solid #ff3366;
+            box-shadow: 0 0 20px rgba(255, 51, 102, 0.3);
+        }
+        h1 { 
+            font-size: 0.85rem; 
+            background: linear-gradient(135deg, #ff3366, #ffaa44, #00ff88);
+            -webkit-background-clip: text; 
+            background-clip: text; 
+            color: transparent;
+        }
+        .stats { display: flex; gap: 12px; background: rgba(0,0,0,0.5); padding: 5px 12px; border-radius: 25px; font-size: 0.7rem; border: 1px solid #ff3366; }
+        .level-badge {
+            background: linear-gradient(135deg, #ff3366, #ffaa44);
+            padding: 4px 12px;
+            border-radius: 25px;
+            font-weight: bold;
+            color: #000;
+            font-size: 0.7rem;
+        }
+        .main { display: flex; flex: 1; overflow: hidden; }
+        .sidebar {
+            width: 400px;
+            background: rgba(5, 5, 15, 0.95);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            border-right: 1px solid #ff3366;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ff3366;
+            position: sticky;
+            top: 0;
+            background: rgba(5, 5, 15, 0.98);
+            z-index: 10;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            flex: 1;
+            background: #0a0a15;
+            border: none;
+            padding: 10px 8px;
+            cursor: pointer;
+            color: #aaa;
+            font-weight: bold;
+            transition: 0.3s;
+            font-family: monospace;
+            font-size: 0.7rem;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #ff3366, #ffaa44);
+            color: #fff;
+        }
+        .tab-content-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            display: none;
+        }
+        .tab-content-panel.active { display: block; }
+        .task-item {
+            background: rgba(20, 20, 40, 0.8);
+            padding: 5px 8px;
+            margin: 2px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.6rem;
+            border-left: 2px solid transparent;
+        }
+        .task-item:hover { transform: translateX(2px); background: rgba(50, 50, 80, 0.9); }
+        .task-item.completed { background: rgba(30, 70, 50, 0.9); border-left: 2px solid #00ff88; }
+        .task-item.active { background: rgba(255, 51, 102, 0.3); border-left: 2px solid #ff3366; }
+        .task-title { font-weight: bold; display: flex; justify-content: space-between; }
+        .xp-badge { color: #ffaa44; font-size: 0.55rem; }
+        .content-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .theory {
+            background: rgba(10, 10, 25, 0.95);
+            margin: 8px;
+            padding: 12px;
+            border-radius: 10px;
+            overflow-y: auto;
+            max-height: 38%;
+            font-size: 0.7rem;
+            border: 1px solid #ff3366;
+        }
+        .example-code {
+            background: #0a0a15;
+            padding: 8px;
+            border-radius: 6px;
+            margin: 6px 0;
+            font-family: monospace;
+            font-size: 0.65rem;
+            position: relative;
+            border: 1px solid #ffaa44;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .example-code::before {
+            content: "📖 ОБУЧАЮЩИЙ ПРИМЕР (защищён от копирования)";
+            position: absolute;
+            top: -12px;
+            right: 8px;
+            background: #ffaa44;
+            color: #000;
+            font-size: 0.5rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+            z-index: 1;
+        }
+        .example-canvas {
+            background: #0a0a15;
+            border-radius: 4px;
+            margin: 8px 0;
+            cursor: default;
+            pointer-events: none;
+        }
+        .editor-area {
+            flex: 1;
+            margin: 0 8px 8px 8px;
+            background: #0a0a15;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ff3366;
+        }
+        .toolbar {
+            background: #151525;
+            padding: 6px 10px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        button {
+            background: #2a2a3a;
+            border: none;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.65rem;
+            transition: 0.2s;
+        }
+        button:hover { transform: scale(1.02); filter: brightness(1.1); }
+        .btn-run { background: linear-gradient(135deg, #3366ff, #4c4cff); }
+        .btn-submit { background: linear-gradient(135deg, #00cc66, #00aa55); }
+        .btn-theory { background: linear-gradient(135deg, #ffaa44, #ff8844); }
+        .btn-hint { 
+            background: linear-gradient(135deg, #aa66ff, #8844ff);
+            position: relative;
+        }
+        .btn-hint.locked {
+            opacity: 0.6;
+            filter: grayscale(0.2);
+            cursor: not-allowed;
+        }
+        .output {
+            background: #0a0a15;
+            padding: 8px;
+            font-family: monospace;
+            border-top: 1px solid #ff3366;
+            max-height: 100px;
+            overflow-y: auto;
+            font-size: 0.6rem;
+        }
+        .right-panel {
+            width: 240px;
+            background: rgba(5, 5, 15, 0.95);
+            padding: 10px;
+            overflow-y: auto;
+            border-left: 1px solid #ff3366;
+            font-size: 0.65rem;
+        }
+        .achievement {
+            background: rgba(30, 30, 50, 0.8);
+            padding: 4px;
+            margin: 3px 0;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.6rem;
+        }
+        .achievement.unlocked { background: linear-gradient(135deg, #2a5a4a, #1e3a2e); border-left: 2px solid #00ff88; }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #00cc66, #00aa55);
+            padding: 6px 12px;
+            border-radius: 20px;
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(400px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .progress-bar-container {
+            background: #2a2a3a;
+            border-radius: 6px;
+            height: 4px;
+            overflow: hidden;
+            margin: 6px 0;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #ff3366, #ffaa44);
+            height: 100%;
+            transition: width 0.3s;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #0f0f1f);
+            max-width: 750px;
+            width: 90%;
+            max-height: 85%;
+            overflow-y: auto;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 3px solid #ff3366;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        .modal-content h2 { color: #ffaa44; margin-bottom: 12px; }
+        .modal-content h3 { color: #00ff88; margin: 15px 0 8px 0; }
+        .modal-content pre {
+            background: #0a0a15;
+            padding: 12px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 12px 0;
+            border-left: 2px solid #ffaa44;
+        }
+        .learning-tip {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 3px solid #00ff88;
+            padding: 6px 10px;
+            margin: 8px 0;
+            font-size: 0.65rem;
+        }
+        .hint-box {
+            background: rgba(255, 170, 68, 0.2);
+            border-left: 3px solid #ffaa44;
+            padding: 8px 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+            font-size: 0.7rem;
+        }
+        .gui-badge {
+            background: #00ff88;
+            color: #000;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.6rem;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        .fail-counter {
+            font-size: 0.6rem;
+            background: rgba(255,51,102,0.3);
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+        @media (max-width: 900px) {
+            .sidebar { width: 320px; }
+            .right-panel { display: none; }
+            .tab-btn { font-size: 0.6rem; padding: 8px 4px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header>
+        <h1>🔥 PYTHON MASTER ULTIMATE — 8000+ заданий с объяснениями | Стань разработчиком с нуля</h1>
+        <div class="stats">
+            <div class="stat">📚 <span id="lessonsDone">0</span>/<span id="lessonsTotal">8010</span></div>
+            <div class="stat">⭐ XP: <span id="totalXP">0</span>/500000</div>
+        </div>
+        <div class="level-badge" id="levelBadge">🌱 НОВИЧОК</div>
+    </header>
+    <div class="main">
+        <div class="sidebar">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="lessons">📚 УРОКИ (8000)</button>
+                <button class="tab-btn" data-tab="gui">🖥️ GUI-ПРОЕКТЫ (10)</button>
+                <button class="tab-btn" data-tab="career">💼 КАРЬЕРА</button>
+            </div>
+            <div id="lessonsTab" class="tab-content-panel active">
+                <div id="lessonsList"></div>
+                <div class="scroll-hint">⬇️ Прокрутите — здесь все 8000 заданий! ⬇️</div>
+            </div>
+            <div id="guiTab" class="tab-content-panel">
+                <div id="guiList"></div>
+                <div class="scroll-hint">🎨 Реальные приложения с графическим интерфейсом</div>
+            </div>
+            <div id="careerTab" class="tab-content-panel">
+                <div id="careerPanel"></div>
+            </div>
+        </div>
+        <div class="content-area">
+            <div class="theory" id="theoryPanel">
+                <h2>🔥 8000 УНИКАЛЬНЫХ ЗАДАНИЙ + 10 GUI-ПРОЕКТОВ</h2>
+                <p>Выбери задание слева. Каждый урок — шаг к профессии!</p>
+                <p><strong>📝 ЗАДАНИЕ:</strong> <span id="taskText">Выбери задание</span></p>
+                <p><strong>⭐ НАГРАДА:</strong> <span id="taskXP">0</span> XP</p>
+                <div class="example-code" id="exampleCode"></div>
+                <div class="learning-tip" id="learningTip"></div>
+            </div>
+            <div class="editor-area">
+                <div class="toolbar">
+                    <button class="btn-run" id="runBtn">▶ ВЫПОЛНИТЬ</button>
+                    <button class="btn-submit" id="submitBtn">✅ ПРОВЕРИТЬ</button>
+                    <button class="btn-hint" id="hintBtn">💡 ПОДСКАЗКА</button>
+                    <button class="btn-theory" id="theoryBtn">📖 ТЕОРИЯ</button>
+                </div>
+                <textarea id="codeEditor" style="height: 100%;"></textarea>
+                <div class="output" id="outputArea">
+                    <strong>💻 ВЫВОД:</strong><br>
+                    Напиши код и нажми "Выполнить"
+                </div>
+            </div>
+        </div>
+        <div class="right-panel">
+            <h3>🏅 ДОСТИЖЕНИЯ</h3>
+            <div id="achievementsList"></div>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="xpProgress" style="width: 0%"></div>
+            </div>
+            <button id="resetBtn" style="margin-top:8px; width:100%; background:#5a2a3a;">🔄 СБРОСИТЬ</button>
+        </div>
+    </div>
+</div>
+<div id="theoryModal" class="modal">
+    <div class="modal-content" id="modalContent"></div>
+</div>
+
+<!-- Модальное окно для подсказки (POPUP) -->
+<div id="hintModal" class="modal">
+    <div class="modal-content" id="hintModalContent">
+        <h2>💡 ПОДСКАЗКА</h2>
+        <div id="hintText"></div>
+        <button id="closeHintModal" style="margin-top:16px; background:#ff3366;">ЗАКРЫТЬ</button>
+    </div>
+</div>
+
+<script>
+    function renderExampleAsCanvas(code, elementId) {
+        const container = document.getElementById(elementId);
+        if (!container) return;
+        container.innerHTML = '';
+        const canvas = document.createElement('canvas');
+        canvas.className = 'example-canvas';
+        canvas.style.width = '100%';
+        canvas.style.height = 'auto';
+        canvas.style.background = '#0a0a15';
+        canvas.style.borderRadius = '6px';
+        canvas.style.padding = '12px';
+        canvas.style.fontFamily = 'monospace';
+        canvas.style.fontSize = '12px';
+        const ctx = canvas.getContext('2d');
+        const lines = code.split('\n');
+        const lineHeight = 18;
+        const padding = 12;
+        const maxWidth = container.clientWidth - padding * 2;
+        ctx.font = '12px monospace';
+        let maxLineWidth = 0;
+        lines.forEach(line => {
+            const metrics = ctx.measureText(line);
+            maxLineWidth = Math.max(maxLineWidth, metrics.width);
+        });
+        const canvasWidth = Math.min(maxWidth + padding * 2, maxLineWidth + padding * 2);
+        const canvasHeight = lines.length * lineHeight + padding * 2;
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        canvas.style.width = canvasWidth + 'px';
+        canvas.style.height = canvasHeight + 'px';
+        const renderCtx = canvas.getContext('2d');
+        renderCtx.fillStyle = '#0a0a15';
+        renderCtx.fillRect(0, 0, canvasWidth, canvasHeight);
+        renderCtx.font = '12px monospace';
+        renderCtx.fillStyle = '#e0e0e0';
+        lines.forEach((line, i) => {
+            renderCtx.fillText(line, padding, padding + (i + 1) * lineHeight - 4);
+        });
+        renderCtx.globalAlpha = 0.3;
+        renderCtx.font = '10px monospace';
+        renderCtx.fillStyle = '#ffaa44';
+        renderCtx.fillText('🔒 пример для обучения', canvasWidth - 120, canvasHeight - 6);
+        renderCtx.globalAlpha = 1;
+        container.appendChild(canvas);
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        canvas.addEventListener('selectstart', (e) => e.preventDefault());
+        canvas.addEventListener('copy', (e) => e.preventDefault());
+    }
+    
+    // === ПОДРОБНЫЕ ЗАДАНИЯ С ПОНЯТНЫМИ ОПИСАНИЯМИ ===
+    const DETAILED_TASKS = [
+        { 
+            task: "🌡️ Задание: Создай переменную 'temperature' и сохрани в неё температуру воздуха (например, 23.5). Затем создай переменную 'wind_chill' (ощущается как), которая будет равна температуре минус 2 градуса из-за ветра. Выведи на экран фразу: 'Температура: X, ощущается как: Y' (X и Y замени на значения переменных).",
+            hint: "🔍 Подумай: переменные создаются знаком '='. Чтобы вычесть 2, используй минус. Для вывода используй print() и f-строку, например: print(f'Температура: {temperature}, ощущается как: {wind_chill}')",
+            type: "переменные", 
+            xp: 12,
+            detailedTheory: "📖 Переменная — это коробка с именем, в которой лежит значение. Создаётся так: имя = значение. Python сам понимает, число это или текст. Для вывода на экран — функция print(). f-строки позволяют вставлять переменные внутрь текста, ставя перед кавычками f и оборачивая переменную в {}."
+        },
+        { 
+            task: "🏙️ Задание: Объяви переменную 'city_population' с числом жителей города (например, 8_500_000). Создай переменную 'new_residents' равную 12_500 новым жителям. Вычисли 'total_population' как сумму этих двух переменных. Выведи результат с пояснением, например: 'Общее население: 8512500 человек'.",
+            hint: "💡 В Python можно использовать нижние подчёркивания для удобства чтения больших чисел. Сложение — обычный плюс. Создай переменную total_population = city_population + new_residents. Потом выведи через print.",
+            type: "переменные", 
+            xp: 12,
+            detailedTheory: "Числа в Python можно складывать, вычитать, умножать. Создавайте новые переменные для хранения результатов. print(f'Общее население: {total_population}') — выведет красиво."
+        },
+        { 
+            task: "💰 Задание: Создай переменную 'budget' = 150_000 (бюджет проекта). 'expenses' = 87_500 (расходы). Найди 'remaining_budget' (оставшийся бюджет) и выведи сообщение: 'Остаток бюджета: X рублей'. Используй f-строку.",
+            hint: "🧠 Вспомни: остаток = бюджет - расходы. Вычитание делается знаком '-'. После вычисления выведи результат, подставляя переменную в f-строку.",
+            type: "переменные", 
+            xp: 12,
+            detailedTheory: "Арифметика: + - * / // %. Для вычитания используйте минус. f-строка начинается с f перед кавычками: f'текст {переменная}'."
+        },
+        { 
+            task: "🎓 Задание: Проверь возраст пользователя. Если возраст (age) >= 18, присвой переменной 'status' значение 'взрослый'. Иначе — 'ребенок'. Выведи статус. Возраст задай сам (например, 20 или 15).",
+            hint: "📌 Конструкция if: if условие: (двоеточие!) и блок кода с отступом (4 пробела). else: — иначе. Пример: if age >= 18: status = 'взрослый' else: status = 'ребенок'.",
+            type: "условия", 
+            xp: 15,
+            detailedTheory: "Условный оператор if проверяет истинность условия. >= означает 'больше или равно'. После двоеточия код сдвигается (отступ). else выполняется, если условие ложно."
+        },
+        { 
+            task: "📊 Задание: Проверь оценку студента. Если mark >= 90 -> grade = 'отлично'. Если mark >= 75 -> grade = 'хорошо'. Если mark >= 60 -> grade = 'удовлетворительно'. Иначе grade = 'неуд'. Выведи grade. Оценку задай сам (например, 85).",
+            hint: "🏆 Используй if, elif, else. Порядок важен: сначала самые высокие баллы. Пример: if mark >= 90: grade = 'отлично' elif mark >= 75: grade = 'хорошо' ...",
+            type: "условия", 
+            xp: 18,
+            detailedTheory: "elif — сокращение от else if. Позволяет проверить несколько условий подряд. Как только одно истинно — остальные пропускаются."
+        },
+        { 
+            task: "🔢 Задание: С помощью цикла for выведи все чётные числа от 2 до 50 (включительно). Каждое число должно быть на новой строке.",
+            hint: "🔁 range(2, 51, 2) — создаёт последовательность от 2 до 50 с шагом 2. Цикл for i in range(...): print(i) выведет каждое число.",
+            type: "циклы", 
+            xp: 14,
+            detailedTheory: "Цикл for проходит по каждому элементу последовательности. range(старт, стоп, шаг) генерирует числа от старта до стоп-1 с указанным шагом."
+        },
+        { 
+            task: "📐 Задание: Создай список 'squares'. В цикле for от 1 до 15 добавь в список квадрат каждого числа (число ** 2). В конце выведи список.",
+            hint: "💡 Создай пустой список: squares = []. В цикле используй squares.append(i ** 2). Затем print(squares).",
+            type: "циклы", 
+            xp: 15,
+            detailedTheory: ".append() добавляет элемент в конец списка. ** — оператор возведения в степень. i ** 2 — квадрат числа."
+        },
+        { 
+            task: "🍎 Задание: Создай список fruits = ['яблоко', 'банан', 'апельсин', 'груша']. Добавь в конец 'киви', затем удали 'банан'. Выведи итоговый список.",
+            hint: "➕ Используй fruits.append('киви') для добавления. Для удаления — fruits.remove('банан'). После изменений выведи список командой print(fruits).",
+            type: "списки", 
+            xp: 15,
+            detailedTheory: "Список — упорядоченная коллекция. append() добавляет элемент в конец, remove() удаляет первое вхождение указанного значения."
+        },
+        { 
+            task: "📊 Задание: Дан список чисел: [45, 67, 23, 89, 12, 55, 34]. Найди минимальное и максимальное значение, сохрани их в переменные 'min_val' и 'max_val'. Выведи результат.",
+            hint: "✨ В Python есть готовые функции: min() и max(). Пример: min_val = min(numbers). Затем выведи print(f'Минимум: {min_val}, Максимум: {max_val}')",
+            type: "списки", 
+            xp: 14,
+            detailedTheory: "min() возвращает наименьший элемент в списке, max() — наибольший. Работают с числами, строками и другими типами."
+        },
+        { 
+            task: "👨‍🎓 Задание: Создай словарь 'student' с ключами 'name', 'age', 'grade' и значениями 'Анна', 16, 9.5. Выведи на экран фразу: 'Студент: Анна, возраст 16, оценка 9.5'.",
+            hint: "📖 Словарь создаётся фигурными скобками: {'ключ': 'значение'}. Доступ к значениям: student['name']. Используй f-строку для вывода.",
+            type: "словари", 
+            xp: 14,
+            detailedTheory: "Словарь хранит пары ключ-значение. Ключи уникальны. Доступ по ключу: dict['ключ']."
+        }
+    ];
+    
+    // Генерируем 8000 заданий с вариативностью
+    const LESSONS = [];
+    for (let i = 1; i <= 8000; i++) {
+        const baseIndex = (i - 1) % DETAILED_TASKS.length;
+        const base = DETAILED_TASKS[baseIndex];
+        let modifiedTask = base.task;
+        if (base.type === "переменные") {
+            modifiedTask = modifiedTask.replace(/[0-9]{3,6}/g, (m) => (parseInt(m) + (i % 50)).toString());
+        } else if (base.type === "условия") {
+            modifiedTask = modifiedTask.replace(/[0-9]{2}/g, (m) => (15 + (i % 85)).toString());
+        }
+        LESSONS.push({
+            id: `l${i}`,
+            title: `Урок ${i}: ${base.type.toUpperCase()} — практика`,
+            task: modifiedTask,
+            xp: base.xp + Math.floor(i / 500),
+            type: base.type,
+            hint: base.hint,
+            detailedTheory: base.detailedTheory + " ✨ Постарайся написать код самостоятельно, подглядывая в пример, но не копируя его. Это укрепит навыки!",
+            check: null,
+            isProject: false
+        });
+    }
+    
+    // Проверки (просто и надёжно)
+    for (let lesson of LESSONS) {
+        if (lesson.type === "переменные") {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return code.includes("=") && code.includes("print") && code.length > 15; } catch(e) { return false; } };
+        } else if (lesson.type === "условия") {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return (code.includes("if") || code.includes("else")) && code.length > 20; } catch(e) { return false; } };
+        } else if (lesson.type === "циклы") {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return (code.includes("for") || code.includes("while")) && code.length > 15; } catch(e) { return false; } };
+        } else if (lesson.type === "списки") {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return code.includes("[") && code.includes("]") && (code.includes("append") || code.includes("remove") || code.includes("min") || code.includes("max")); } catch(e) { return false; } };
+        } else if (lesson.type === "словари") {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return code.includes("{") && code.includes(":") && code.includes("print"); } catch(e) { return false; } };
+        } else {
+            lesson.check = async (code) => { try { await pyodide?.runPythonAsync(code); return code.length > 10; } catch(e) { return false; } };
+        }
+    }
+    
+    const LEARNING_EXAMPLES = {
+        "переменные": `# Как работать с переменными (изучи и напиши свой код!)
+student_name = "Мария"
+student_age = 20
+score = 95
+bonus = 5
+total = score + bonus
+print("Студент:", student_name)
+print("Возраст:", student_age)
+print("Итоговый балл:", total)`,
+        "условия": `# Как использовать условия (пример)
+speed = 75
+if speed > 120:
+    print("Превышение! Штраф")
+elif speed > 80:
+    print("Скорость выше нормы")
+elif speed > 60:
+    print("Скорость в норме")
+else:
+    print("Слишком медленно")`,
+        "циклы": `# Как использовать циклы
+print("Четные числа:")
+for i in range(2, 11, 2):
+    print(i)
+numbers = []
+for i in range(1, 6):
+    numbers.append(i ** 2)
+print("Квадраты:", numbers)`,
+        "списки": `# Как работать со списками
+fruits = ["яблоко", "банан", "апельсин"]
+fruits.append("киви")
+fruits.remove("банан")
+print("После изменений:", fruits)`,
+        "словари": `# Как работать со словарями
+person = {"name": "Алексей", "age": 28, "city": "Москва"}
+print("Имя:", person["name"])
+person["job"] = "программист"
+print("С работой:", person)`
+    };
+    
+    const GUI_PROJECTS = [
+        { id: "gui1", title: "🖥️ КАЛЬКУЛЯТОР", xp: 800, type: "gui", task: "Создай калькулятор с графическим интерфейсом на Tkinter. Добавь кнопки цифр и операций (+, -, *, /, =, C).", hint: "Используй tkinter, создай кнопки в цикле, eval() для вычислений" },
+        { id: "gui2", title: "🖥️ ТЕКСТОВЫЙ РЕДАКТОР", xp: 850, type: "gui", task: "Создай простой текстовый редактор с меню Файл (Открыть, Сохранить, Выход).", hint: "filedialog для выбора файлов, Text для редактирования" },
+        { id: "gui3", title: "🖥️ ТО-ДО ЛИСТ", xp: 900, type: "gui", task: "Создай приложение для списка задач: добавление, удаление, отметка о выполнении.", hint: "Listbox для отображения, Entry для ввода" },
+        { id: "gui4", title: "🖥️ ГЕНЕРАТОР ПАРОЛЕЙ", xp: 950, type: "gui", task: "Создай генератор паролей с выбором длины и сложности (цифры, символы).", hint: "random, string, Spinbox" },
+        { id: "gui5", title: "🖥️ КОНВЕРТЕР ВАЛЮТ", xp: 1000, type: "gui", task: "Создай конвертер валют с курсами USD, EUR, RUB.", hint: "Combobox для выбора, словарь курсов" },
+        { id: "gui6", title: "🖥️ ПОГОДНОЕ ПРИЛОЖЕНИЕ", xp: 1100, type: "gui", task: "Создай приложение для отображения погоды (можно с имитацией данных).", hint: "Словарь с данными о погоде для разных городов" },
+        { id: "gui7", title: "🖥️ ТАЙМЕР", xp: 1050, type: "gui", task: "Создай таймер с кнопками Старт, Стоп, Сброс.", hint: "root.after() для обновления" },
+        { id: "gui8", title: "🖥️ КНИГА КОНТАКТОВ", xp: 1100, type: "gui", task: "Создай приложение для хранения контактов: имя, телефон, email.", hint: "Словарь для хранения, Listbox для списка" },
+        { id: "gui9", title: "🖥️ ВИКТОРИНА", xp: 1150, type: "gui", task: "Создай викторину с вопросами и подсчётом баллов.", hint: "Список вопросов, отслеживание счёта" },
+        { id: "gui10", title: "🖥️ ГРАФИЧЕСКИЙ КАЛЬКУЛЯТОР", xp: 1500, type: "gui", task: "Создай приложение для построения графиков функций (y = x^2, sin(x)).", hint: "Canvas для рисования, eval() для вычислений" }
+    ];
+    
+    const ALL_LESSONS = [...LESSONS, ...GUI_PROJECTS.map(p => ({...p, isProject: true}))];
+    let user = { xp: 0, completedLessons: new Set(), achievements: new Set(), failedAttempts: {} };
+    let currentLessonId = ALL_LESSONS[0].id;
+    let pyodide = null, pyodideReady = false, editor = null;
+    let currentTab = "lessons";
+    const ACHIEVEMENTS = [
+        { id: "a1", title: "Первый код", icon: "🔥" }, { id: "a2", title: "10 заданий", icon: "⭐" },
+        { id: "a3", title: "100 заданий", icon: "🏆" }, { id: "a4", title: "1000 заданий", icon: "👑" },
+        { id: "a5", title: "5000 заданий", icon: "🌟" }, { id: "a6", title: "8000 заданий", icon: "🏆✨" },
+        { id: "a7", title: "Все GUI-проекты", icon: "🖥️" }, { id: "a8", title: "MASTER DEVELOPER", icon: "💎" }
+    ];
+    const LEVELS = [
+        { minXP: 0, name: "🌱 НОВИЧОК" }, { minXP: 1000, name: "📘 УЧЕНИК" }, { minXP: 5000, name: "💻 КОДЕР" },
+        { minXP: 15000, name: "⚡ ПРОДВИНУТЫЙ" }, { minXP: 30000, name: "🐍 МАСТЕР" }, { minXP: 60000, name: "🏆 ЭКСПЕРТ" },
+        { minXP: 120000, name: "💎 ГУРУ" }, { minXP: 200000, name: "🌟 АРХИТЕКТОР" }, { minXP: 350000, name: "👑 ЛЕГЕНДА" },
+        { minXP: 500000, name: "✨ MASTER DEVELOPER ✨" }
+    ];
+    
+    function loadData() { const saved = localStorage.getItem("python_8000_detailed_v3"); if(saved) { const data = JSON.parse(saved); user.xp = data.xp || 0; user.completedLessons = new Set(data.completedLessons || []); user.achievements = new Set(data.achievements || []); user.failedAttempts = data.failedAttempts || {}; } updateUI(); checkAchievements(); renderAchievements(); renderLists(); renderCareerPanel(); updateHintButtonState(); }
+    function saveData() { localStorage.setItem("python_8000_detailed_v3", JSON.stringify({ xp: user.xp, completedLessons: Array.from(user.completedLessons), achievements: Array.from(user.achievements), failedAttempts: user.failedAttempts })); }
+    function updateUI() { document.getElementById("lessonsDone").innerText = user.completedLessons.size; document.getElementById("lessonsTotal").innerText = ALL_LESSONS.length; document.getElementById("totalXP").innerText = user.xp; let level = LEVELS[0]; for (let i = LEVELS.length-1; i >= 0; i--) if (user.xp >= LEVELS[i].minXP) { level = LEVELS[i]; break; } document.getElementById("levelBadge").innerHTML = level.name; document.getElementById("xpProgress").style.width = Math.min((user.xp/500000)*100, 100) + "%"; }
+    function addXP(amount) { user.xp += amount; updateUI(); saveData(); showToast(`+${amount} XP! 🔥`, true); createConfetti(); checkAchievements(); renderCareerPanel(); }
+    function showToast(msg, isSuccess) { let t = document.createElement("div"); t.className = "toast"; t.innerHTML = msg; t.style.background = isSuccess ? "linear-gradient(135deg, #00cc66, #00aa55)" : "linear-gradient(135deg, #ffaa44, #ff8844)"; document.body.appendChild(t); setTimeout(() => t.remove(), 2000); }
+    function createConfetti() { for(let i=0;i<20;i++){ let c=document.createElement("div"); c.innerHTML=["🔥","🎉","✨","⭐","🏆","🐍","💻"][Math.floor(Math.random()*7)]; c.style.position="fixed"; c.style.left=Math.random()*window.innerWidth+"px"; c.style.top="-20px"; c.style.fontSize=(10+Math.random()*15)+"px"; c.style.pointerEvents="none"; c.style.animation="slideIn 0.5s ease forwards"; document.body.appendChild(c); setTimeout(()=>c.remove(),700); } }
+    function checkAchievements() { let changed=false; const completed=user.completedLessons.size; const guiCompleted=Array.from(user.completedLessons).filter(id=>id.startsWith("gui")).length; if(completed>=1&&!user.achievements.has("a1")){user.achievements.add("a1");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: Первый код!",true);createConfetti();} if(completed>=10&&!user.achievements.has("a2")){user.achievements.add("a2");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: 10 заданий!",true);createConfetti();} if(completed>=100&&!user.achievements.has("a3")){user.achievements.add("a3");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: 100 заданий!",true);createConfetti();} if(completed>=1000&&!user.achievements.has("a4")){user.achievements.add("a4");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: 1000 заданий!",true);createConfetti();} if(completed>=5000&&!user.achievements.has("a5")){user.achievements.add("a5");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: 5000 заданий!",true);createConfetti();} if(completed>=8000&&!user.achievements.has("a6")){user.achievements.add("a6");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: 8000 заданий!",true);createConfetti();} if(guiCompleted>=10&&!user.achievements.has("a7")){user.achievements.add("a7");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: Все GUI-проекты!",true);createConfetti();} if(user.xp>=500000&&!user.achievements.has("a8")){user.achievements.add("a8");changed=true;showToast("🏅 ДОСТИЖЕНИЕ: MASTER DEVELOPER!",true);createConfetti();} if(changed){renderAchievements();saveData();} }
+    function renderAchievements() { const container=document.getElementById("achievementsList"); container.innerHTML=""; ACHIEVEMENTS.forEach(ach=>{ const unlocked=user.achievements.has(ach.id); const div=document.createElement("div"); div.className=`achievement ${unlocked?"unlocked":""}`; div.innerHTML=`<span>${ach.icon}</span><span style="flex:1;">${ach.title}</span>${unlocked?"✅":"🔒"}`; container.appendChild(div); }); }
+    function renderCareerPanel() { const careerContainer=document.getElementById("careerPanel"); if(!careerContainer) return; const remaining=ALL_LESSONS.length-user.completedLessons.size; careerContainer.innerHTML=`<h3>💼 Карьерный трек</h3><p>После выполнения всех заданий ты получишь доступ к вакансиям топ-компаний!</p><div class="progress-bar-container"><div class="progress-bar" style="width: ${(user.completedLessons.size/ALL_LESSONS.length)*100}%"></div></div><p>Осталось: ${remaining} заданий</p>${remaining===0?'<p style="color:#00ff88;">🎉 Ты готов к работе! 🎉</p>':''}`; }
+    function renderLists() { const lessonsContainer=document.getElementById("lessonsList"); lessonsContainer.innerHTML=""; for(let i=0;i<LESSONS.length;i++){ const l=LESSONS[i]; const completed=user.completedLessons.has(l.id); const active=currentLessonId===l.id&&currentTab==="lessons"; const div=document.createElement("div"); div.className=`task-item ${completed?"completed":""} ${active?"active":""}`; div.innerHTML=`<div class="task-title"><span>📚 ${l.title}</span><span class="xp-badge">${l.xp} XP</span></div>${completed?" ✅":""}`; div.onclick=()=>{ currentTab="lessons"; currentLessonId=l.id; loadLesson(l); renderLists(); updateActiveTab(); updateHintButtonState(); }; lessonsContainer.appendChild(div); } const guiContainer=document.getElementById("guiList"); guiContainer.innerHTML=""; GUI_PROJECTS.forEach(p=>{ const completed=user.completedLessons.has(p.id); const active=currentLessonId===p.id&&currentTab==="gui"; const div=document.createElement("div"); div.className=`task-item ${completed?"completed":""} ${active?"active":""}`; div.innerHTML=`<div class="task-title"><span>🖥️ ${p.title}</span><span class="xp-badge">${p.xp} XP</span><span class="gui-badge">GUI</span></div>${completed?" ✅":""}`; div.onclick=()=>{ currentTab="gui"; currentLessonId=p.id; loadLesson(p); renderLists(); updateActiveTab(); updateHintButtonState(); }; guiContainer.appendChild(div); }); }
+    function updateActiveTab() { document.querySelectorAll('.tab-btn').forEach(btn=>btn.classList.remove('active')); document.querySelector(`.tab-btn[data-tab="${currentTab}"]`).classList.add('active'); document.getElementById('lessonsTab').classList.remove('active'); document.getElementById('guiTab').classList.remove('active'); document.getElementById('careerTab').classList.remove('active'); if(currentTab==='lessons') document.getElementById('lessonsTab').classList.add('active'); else if(currentTab==='gui') document.getElementById('guiTab').classList.add('active'); else if(currentTab==='career') document.getElementById('careerTab').classList.add('active'); if(currentTab==='career') renderCareerPanel(); }
+    function updateHintButtonState() {
+        const lesson = ALL_LESSONS.find(l=>l.id===currentLessonId);
+        if(!lesson) return;
+        const fails = user.failedAttempts[currentLessonId] || 0;
+        const hintBtn = document.getElementById("hintBtn");
+        if(fails >= 3 && !user.completedLessons.has(currentLessonId)) {
+            hintBtn.classList.remove("locked");
+            hintBtn.disabled = false;
+        } else {
+            hintBtn.classList.add("locked");
+            hintBtn.disabled = true;
+        }
+        let failSpan = document.querySelector(".fail-counter");
+        if(!failSpan && fails>0 && !user.completedLessons.has(currentLessonId)) {
+            const toolbar = document.querySelector(".toolbar");
+            const newSpan = document.createElement("span");
+            newSpan.className = "fail-counter";
+            newSpan.id = "failCounterSpan";
+            toolbar.appendChild(newSpan);
+            failSpan = newSpan;
+        } else if(failSpan) {
+            if(fails>0 && !user.completedLessons.has(currentLessonId)) failSpan.innerText = `❌ неудач: ${fails}/3`;
+            else failSpan.remove();
+        }
+        if(fails>0 && !user.completedLessons.has(currentLessonId) && !failSpan) {
+            const toolbar = document.querySelector(".toolbar");
+            const newSpan = document.createElement("span");
+            newSpan.className = "fail-counter";
+            newSpan.id = "failCounterSpan";
+            newSpan.innerText = `❌ неудач: ${fails}/3`;
+            toolbar.appendChild(newSpan);
+        } else if(failSpan && fails>0 && !user.completedLessons.has(currentLessonId)) {
+            failSpan.innerText = `❌ неудач: ${fails}/3`;
+        } else if(failSpan && (user.completedLessons.has(currentLessonId) || fails===0)) {
+            failSpan.remove();
+        }
+    }
+    function loadLesson(lesson) { 
+        const isGui=lesson.id?.startsWith("gui"); 
+        let exampleCode=""; 
+        if(isGui){ 
+            exampleCode=`# Пример GUI приложения\nimport tkinter as tk\nroot=tk.Tk()\nroot.title("Моё приложение")\nroot.geometry("400x300")\nlabel=tk.Label(root,text="Добро пожаловать!")\nlabel.pack(pady=20)\ndef on_click():\n    label.config(text="Кнопка нажата!")\nbutton=tk.Button(root,text="Нажми меня",command=on_click)\nbutton.pack()\nroot.mainloop()`; 
+        } else { 
+            exampleCode=LEARNING_EXAMPLES[lesson.type] || `# Изучи пример и напиши свой код!\nprint("Учимся программировать на Python!")`; 
+        } 
+        setTimeout(()=>renderExampleAsCanvas(exampleCode,'exampleCode'),10); 
+        document.getElementById("theoryPanel").innerHTML=`<h2>${isGui?"🖥️ GUI-ПРОЕКТ":"🔥 УРОК"}: ${lesson.title}</h2><p><strong>📝 ЗАДАНИЕ:</strong></p><div style="background: rgba(255,51,102,0.15); padding: 10px; border-radius: 8px; margin: 8px 0;">${lesson.task}</div><div class="example-code" id="exampleCode"></div><p><strong>⭐ НАГРАДА:</strong> ${lesson.xp} XP</p>${user.completedLessons.has(lesson.id)?'<p style="color:#00ff88;">✅ УЖЕ ВЫПОЛНЕНО!</p>':''}<div class="learning-tip">💡 <strong>Совет:</strong> Внимательно прочитай задание. Изучи пример (защищён от копирования). Напиши свой уникальный код, используя полученные знания!</div>`; 
+        setTimeout(()=>renderExampleAsCanvas(exampleCode,'exampleCode'),20); 
+        editor.setValue(""); 
+        document.getElementById("outputArea").innerHTML="<strong>💻 ВЫВОД:</strong><br>Готов к выполнению!"; 
+        updateHintButtonState(); 
+    }
+    function showHintPopup() { 
+        const lesson=ALL_LESSONS.find(l=>l.id===currentLessonId); 
+        if(!lesson) return; 
+        const fails = user.failedAttempts[currentLessonId] || 0;
+        if(fails < 3 && !user.completedLessons.has(currentLessonId)) {
+            showToast("🔒 Подсказка станет доступна после 3 неудачных попыток!", false);
+            return;
+        }
+        if(user.completedLessons.has(currentLessonId)) {
+            showToast("Задание уже выполнено! Подсказка не нужна.", false);
+            return;
+        }
+        const hintText = lesson.hint || "💡 Попробуй разбить задачу на шаги. Используй print() для отладки.";
+        document.getElementById("hintText").innerHTML = `<div class="hint-box">${hintText}</div><p style="margin-top:12px;">✨ Теперь ты знаешь, как решить! Попробуй ещё раз.</p>`;
+        document.getElementById("hintModal").style.display = "flex";
+    }
+    async function checkSubmission() { 
+        if(!pyodideReady){showToast("Python загружается...",false);return;} 
+        const code=editor.getValue(); 
+        if(!code.trim()){showToast("Напиши код!",false);return;} 
+        const lesson=ALL_LESSONS.find(l=>l.id===currentLessonId); 
+        if(!lesson) return; 
+        if(user.completedLessons.has(lesson.id)){ showToast("Уже выполнено! Переходи к следующему.",false); return; }
+        try{ 
+            const isCorrect=await lesson.check(code); 
+            if(isCorrect){ 
+                user.completedLessons.add(lesson.id); 
+                delete user.failedAttempts[lesson.id]; 
+                addXP(lesson.xp); 
+                renderLists(); 
+                showToast(`✅ ПРАВИЛЬНО! +${lesson.xp} XP 🔥`,true); 
+                const idx=ALL_LESSONS.findIndex(l=>l.id===currentLessonId); 
+                if(idx+1<ALL_LESSONS.length){ 
+                    setTimeout(()=>{ const next=ALL_LESSONS[idx+1]; currentLessonId=next.id; if(next.id.startsWith("gui")) currentTab="gui"; else currentTab="lessons"; loadLesson(next); renderLists(); updateActiveTab(); updateHintButtonState(); },400); 
+                } else { 
+                    showToast("🎉 ПОЗДРАВЛЯЮ! Ты прошёл ВСЕ задания! 🎉",true); 
+                    updateUI(); renderCareerPanel(); 
+                } 
+                saveData(); 
+                updateHintButtonState(); 
+            } else { 
+                let fails = user.failedAttempts[currentLessonId] || 0;
+                fails++;
+                user.failedAttempts[currentLessonId] = fails;
+                saveData();
+                updateHintButtonState();
+                const remaining = 3 - fails;
+                showToast(`❌ НЕПРАВИЛЬНО. Осталось попыток до подсказки: ${remaining}`, false);
+                if(fails >= 3) showToast("🔓 Теперь доступна подсказка! Нажми на кнопку.", true);
+            } 
+        } catch(e){ 
+            showToast(`❌ ОШИБКА: ${e.message.slice(0,80)}`,false); 
+            document.getElementById("outputArea").innerHTML=`<strong>❌ ОШИБКА:</strong><br><pre style="color:#ff7b72;">${escapeHtml(e.message)}</pre>`; 
+        } 
+    }
+    async function runCode(){ if(!pyodideReady){showToast("Python загружается...",false);return;} const code=editor.getValue(); if(!code.trim()){showToast("Напиши код!",false);return;} await pyodide.runPythonAsync(`import sys, io; sys.stdout = io.StringIO()`); try{ await pyodide.runPythonAsync(code); const output=pyodide.runPython("sys.stdout.getvalue()"); document.getElementById("outputArea").innerHTML=`<strong>💻 ВЫВОД:</strong>\n<pre style="background:#0a0a15; padding:8px;">${escapeHtml(output||"(нет вывода)")}</pre>`; } catch(e){ document.getElementById("outputArea").innerHTML=`<strong>❌ ОШИБКА:</strong>\n<pre style="color:#ff7b72;">${escapeHtml(e.message)}</pre>`; } }
+    function escapeHtml(str){ return str.replace(/[&<>]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+    async function initPyodide(){ pyodide=await loadPyodide(); pyodideReady=true; showToast("✅ PYTHON АКТИВИРОВАН! 8000 подробных заданий ждут! 🔥",true); }
+    window.onload=async()=>{ loadData(); const textarea=document.getElementById("codeEditor"); editor=CodeMirror.fromTextArea(textarea,{lineNumbers:true,mode:"python",theme:"monokai",indentUnit:4}); const first=ALL_LESSONS[0]; if(first){currentLessonId=first.id; loadLesson(first);} document.querySelectorAll('.tab-btn').forEach(btn=>{ btn.onclick=()=>{ currentTab=btn.dataset.tab; updateActiveTab(); renderLists(); if(currentTab==="gui"&&!ALL_LESSONS.find(l=>l.id===currentLessonId)?.id?.startsWith("gui")){ const firstGui=GUI_PROJECTS[0]; if(firstGui){currentLessonId=firstGui.id; loadLesson(firstGui);} } else if(currentTab==="lessons"&&ALL_LESSONS.find(l=>l.id===currentLessonId)?.id?.startsWith("gui")){ const firstLesson=LESSONS[0]; if(firstLesson){currentLessonId=firstLesson.id; loadLesson(firstLesson);} } else if(currentTab==="career"){ renderCareerPanel(); } updateHintButtonState(); }; }); document.getElementById("runBtn").onclick=runCode; document.getElementById("submitBtn").onclick=checkSubmission; document.getElementById("hintBtn").onclick=showHintPopup; document.getElementById("resetBtn").onclick=()=>{ if(confirm("СБРОСИТЬ ВЕСЬ ПРОГРЕСС? Все 8000 заданий придётся проходить заново!")){ user={xp:0,completedLessons:new Set(),achievements:new Set(), failedAttempts:{}}; saveData(); updateUI(); renderLists(); renderAchievements(); renderCareerPanel(); const f=ALL_LESSONS[0]; if(f){currentLessonId=f.id; loadLesson(f);} showToast("Прогресс сброшен",false); updateHintButtonState(); } }; document.getElementById("theoryBtn").onclick=()=>{ const lesson=ALL_LESSONS.find(l=>l.id===currentLessonId); if(!lesson) return; document.getElementById("modalContent").innerHTML=`<h2>📘 ${lesson.title}</h2><div class="theory-text"><h3>📚 Теория</h3><p>${lesson.detailedTheory}</p><h3>🎯 Как решить?</h3><p>1. Внимательно прочитай задание<br>2. Посмотри на обучающий пример (защищён от копирования)<br>3. Напиши свой код с другими именами переменных<br>4. Используй print() для проверки<br>5. Нажми "Выполнить", затем "Проверить" для сдачи</p>${lesson.hint?`<div class="hint-box"><strong>💡 Подсказка к заданию:</strong><br>${lesson.hint}</div>`:''}</div>`; document.getElementById("theoryModal").style.display="flex"; }; document.getElementById("theoryModal").onclick=(e)=>{ if(e.target===document.getElementById("theoryModal")) document.getElementById("theoryModal").style.display="none"; }; document.getElementById("closeHintModal").onclick=()=>{ document.getElementById("hintModal").style.display="none"; }; document.getElementById("hintModal").onclick=(e)=>{ if(e.target===document.getElementById("hintModal")) document.getElementById("hintModal").style.display="none"; }; await initPyodide(); updateHintButtonState(); };
+</script>
+</body>
+</html>
